@@ -1,6 +1,11 @@
 ignorePatterns:
-  - 'provision/**'
   - '.agent/**'
+  - .agent/.actors
+  - .agent/.cache
+  - .temp
+  - .claude
+  - .agent/repo=*
+  - "!.agent/repo=.this"
 ignores:
   - depcheck
   - declapract
@@ -15,10 +20,6 @@ ignores:
   - rhachet-roles-ehmpathy
   - "@tsconfig/node20"
   - "@tsconfig/strictest"
-  - "@tsconfig/node-lts-strictest"
-  - core-js
-  - ts-jest
-  - ts-node
   - "@biomejs/biome"
   - esbuild-register
   - "@swc/core"
@@ -33,3 +34,10 @@ ignores:
   - rhachet-brains-anthropic
   - rhachet-brains-xai
   - rhachet-brains-fireworksai
+  - "@/*"
+  - "@/.*"
+  - rhachet*
+  - declastruct-aws
+  - declastruct-unix-network
+  - type-fns
+  - yaml

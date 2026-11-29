@@ -1,10 +1,15 @@
+**/.claude/scheduled_tasks*
 *.bak.*
-.agent/.actors/
 *.local.json
 *.log
 *.tsbuildinfo
+.agent/.actors/*
+.agent/.cache/
+.agent/.notes/
 .artifact
+.cache/
 .env
+.log/slowtest/
 .serverless
 .temp
 .terraform
@@ -16,3 +21,4 @@ dist
 node_modules
 !.test*/**/node_modules
 !.test*/**/node_modules/**
+!.agent/.actors/actor.via.repo=ambient/

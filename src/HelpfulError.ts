@@ -1,9 +1,7 @@
-// import from subdirs directly to avoid cyclic-dependency from withAssure, which leverages HelpfulError
-import { isPresentAssess as isPresent } from 'type-fns/dist/checks/isPresent.assess';
-import { omit } from 'type-fns/dist/companions/omit';
-
 import { MARK_AS_HELPFUL_ERROR } from './markers';
 import { getEnvOptions } from './utils/env';
+import { isPresent } from './utils/isPresent';
+import { omit } from './utils/omit';
 import { version } from './version';
 
 /**
