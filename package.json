@@ -3,7 +3,7 @@
   "author": "ehmpathy",
   "description": "A standard set of errors and methods for simpler, safer, and easier to read code.",
   "private": false,
-  "version": "1.7.6",
+  "version": "1.7.7",
   "repository": "ehmpathy/helpful-errors",
   "homepage": "https://github.com/ehmpathy/helpful-errors",
   "keywords": [
