@@ -62,7 +62,10 @@ const getPackageUnderExpand = (input: {
   if (envBefore === undefined) delete process.env.ERROR_EXPAND;
   if (envBefore !== undefined) process.env.ERROR_EXPAND = envBefore;
   if (!copy.pkg)
-    throw new pkg.UnexpectedCodePathError('the built entry did not load', input);
+    throw new pkg.UnexpectedCodePathError(
+      'the built entry did not load',
+      input,
+    );
   return copy.pkg;
 };
 
@@ -94,129 +97,165 @@ describe('helpful-errors, as installed: error.name', () => {
           expect(rendered).toMatchSnapshot();
         });
 
-        then('the json carries no name, and its stack leads with the native Error header', () => {
-          const json = asJsonForSnapshot(genError());
-          expect(json).not.toHaveProperty('name');
-          expect(json.stack).toMatch(/^Error: /);
-          expect(json).toMatchSnapshot();
-        });
+        then(
+          'the json carries no name, and its stack leads with the native Error header',
+          () => {
+            const json = asJsonForSnapshot(genError());
+            expect(json).not.toHaveProperty('name');
+            expect(json.stack).toMatch(/^Error: /);
+            expect(json).toMatchSnapshot();
+          },
+        );
       });
     }),
   );
 
-  given('[case3] a consumer who tells a caller fault from a server fault', () => {
-    class QuoteExpiredError extends pkg.ConstraintError {}
+  given(
+    '[case3] a consumer who tells a caller fault from a server fault',
+    () => {
+      class QuoteExpiredError extends pkg.ConstraintError {}
 
-    when('[t0] a consumer subclass of the installed ConstraintError is constructed', () => {
-      const genError = () => new QuoteExpiredError('quote expired');
+      when(
+        '[t0] a consumer subclass of the installed ConstraintError is constructed',
+        () => {
+          const genError = () => new QuoteExpiredError('quote expired');
 
-      then('it is a BadRequestError by class', () => {
-        expect(genError()).toBeInstanceOf(pkg.BadRequestError);
+          then('it is a BadRequestError by class', () => {
+            expect(genError()).toBeInstanceOf(pkg.BadRequestError);
+          });
+
+          then('name stays the native Error', () => {
+            expect(genError().name).toEqual('Error');
+          });
+
+          then('the message carries its own class once', () => {
+            const error = genError();
+            expect(error.message).toEqual(
+              '✋ QuoteExpiredError: quote expired',
+            );
+            expect(String(error)).toMatchSnapshot();
+          });
+
+          then(
+            'the json carries no name, and its stack leads with the native Error header',
+            () => {
+              const json = asJsonForSnapshot(genError());
+              expect(json).not.toHaveProperty('name');
+              expect(json.stack).toMatch(/^Error: /);
+              expect(json).toMatchSnapshot();
+            },
+          );
+        },
+      );
+
+      when('[t1] an installed MalfunctionError is constructed', () => {
+        then('it is not a BadRequestError by class', () => {
+          expect(new pkg.MalfunctionError('db down')).not.toBeInstanceOf(
+            pkg.BadRequestError,
+          );
+        });
       });
 
-      then('name stays the native Error', () => {
-        expect(genError().name).toEqual('Error');
-      });
-
-      then('the message carries its own class once', () => {
-        const error = genError();
-        expect(error.message).toEqual('✋ QuoteExpiredError: quote expired');
-        expect(String(error)).toMatchSnapshot();
-      });
-
-      then('the json carries no name, and its stack leads with the native Error header', () => {
-        const json = asJsonForSnapshot(genError());
-        expect(json).not.toHaveProperty('name');
-        expect(json.stack).toMatch(/^Error: /);
-        expect(json).toMatchSnapshot();
-      });
-    });
-
-    when('[t1] an installed MalfunctionError is constructed', () => {
-      then('it is not a BadRequestError by class', () => {
-        expect(new pkg.MalfunctionError('db down')).not.toBeInstanceOf(
-          pkg.BadRequestError,
+      when('[t2] each comes from a second load of the package', () => {
+        then(
+          'isHelpfulError and code.http tell the class, and name stays Error',
+          () => {
+            const copy = getPackageUnderExpand({ expand: 'false' });
+            const callerFault = new copy.ConstraintError(
+              'quote lacks provider',
+            );
+            const serverFault = new copy.MalfunctionError('db down');
+            expect(callerFault).not.toBeInstanceOf(pkg.ConstraintError);
+            expect(pkg.isHelpfulError(callerFault)).toBe(true);
+            expect(callerFault.code?.http).toEqual(400);
+            expect(callerFault.name).toEqual('Error');
+            expect(serverFault).not.toBeInstanceOf(pkg.MalfunctionError);
+            expect(pkg.isHelpfulError(serverFault)).toBe(true);
+            expect(serverFault.code?.http).toEqual(500);
+            expect(serverFault.name).toEqual('Error');
+          },
         );
       });
-    });
-
-    when('[t2] each comes from a second load of the package', () => {
-      then('isHelpfulError and code.http tell the class, and name stays Error', () => {
-        const copy = getPackageUnderExpand({ expand: 'false' });
-        const callerFault = new copy.ConstraintError('quote lacks provider');
-        const serverFault = new copy.MalfunctionError('db down');
-        expect(callerFault).not.toBeInstanceOf(pkg.ConstraintError);
-        expect(pkg.isHelpfulError(callerFault)).toBe(true);
-        expect(callerFault.code?.http).toEqual(400);
-        expect(callerFault.name).toEqual('Error');
-        expect(serverFault).not.toBeInstanceOf(pkg.MalfunctionError);
-        expect(pkg.isHelpfulError(serverFault)).toBe(true);
-        expect(serverFault.code?.http).toEqual(500);
-        expect(serverFault.name).toEqual('Error');
-      });
-    });
-  });
+    },
+  );
 
   (['true', 'false'] as const).forEach((expand) =>
-    given(`[case4] a consumer path with metadata, as installed, under ERROR_EXPAND=${expand}`, () => {
-      const installed = getPackageUnderExpand({ expand });
-      class QuoteVoidError extends installed.HelpfulError {
-        public static code = { http: 409, slug: 'QUOTE_VOID' };
-      }
-      const cause = new Error('upstream timeout');
-      const metadata = { quoteUuid: 'q-1', cause };
+    given(
+      `[case4] a consumer path with metadata, as installed, under ERROR_EXPAND=${expand}`,
+      () => {
+        const installed = getPackageUnderExpand({ expand });
+        class QuoteVoidError extends installed.HelpfulError {
+          public static code = { http: 409, slug: 'QUOTE_VOID' };
+        }
+        const cause = new Error('upstream timeout');
+        const metadata = { quoteUuid: 'q-1', cause };
 
-      when('[t0] one is thrown via .throw', () => {
-        then('String(error) shows the class once and the metadata', () => {
-          const error = installed.getError((): void => {
-            installed.ConstraintError.throw('quote expired', metadata);
+        when('[t0] one is thrown via .throw', () => {
+          then('String(error) shows the class once and the metadata', () => {
+            const error = installed.getError((): void => {
+              installed.ConstraintError.throw('quote expired', metadata);
+            });
+            expect(error).toBeInstanceOf(installed.ConstraintError);
+            expect(error.name).toEqual('Error');
+            expect(String(error)).toMatch(
+              /^Error: ✋ ConstraintError: quote expired/,
+            );
+            expect(String(error)).toMatchSnapshot();
           });
-          expect(error).toBeInstanceOf(installed.ConstraintError);
-          expect(error.name).toEqual('Error');
-          expect(String(error)).toMatch(/^Error: ✋ ConstraintError: quote expired/);
-          expect(String(error)).toMatchSnapshot();
         });
-      });
 
-      when('[t1] one is thrown via .wrap', () => {
-        then('String(error) shows the class once and the metadata', async () => {
-          const wrapped = installed.ConstraintError.wrap(
+        when('[t1] one is thrown via .wrap', () => {
+          then(
+            'String(error) shows the class once and the metadata',
             async () => {
-              throw cause;
+              const wrapped = installed.ConstraintError.wrap(
+                async () => {
+                  throw cause;
+                },
+                {
+                  message: 'could not get quote',
+                  metadata: { quoteUuid: 'q-1' },
+                },
+              );
+              const error = await installed.getError(wrapped());
+              expect(error).toBeInstanceOf(installed.ConstraintError);
+              expect(error.name).toEqual('Error');
+              expect(String(error)).toMatch(
+                /^Error: ✋ ConstraintError: could not get quote/,
+              );
+              expect(String(error)).toMatchSnapshot();
             },
-            { message: 'could not get quote', metadata: { quoteUuid: 'q-1' } },
           );
-          const error = await installed.getError(wrapped());
-          expect(error).toBeInstanceOf(installed.ConstraintError);
-          expect(error.name).toEqual('Error');
-          expect(String(error)).toMatch(
-            /^Error: ✋ ConstraintError: could not get quote/,
-          );
-          expect(String(error)).toMatchSnapshot();
         });
-      });
 
-      when('[t2] one is redacted via .redact', () => {
-        then('String(error) shows the class once, the metadata gone', () => {
-          const error = new installed.ConstraintError(
-            'quote expired',
-            metadata,
-          ).redact(['metadata']);
-          expect(error.name).toEqual('Error');
-          expect(error.message).toEqual('✋ ConstraintError: quote expired');
-          expect(String(error)).toMatchSnapshot();
+        when('[t2] one is redacted via .redact', () => {
+          then('String(error) shows the class once, the metadata gone', () => {
+            const error = new installed.ConstraintError(
+              'quote expired',
+              metadata,
+            ).redact(['metadata']);
+            expect(error.name).toEqual('Error');
+            expect(error.message).toEqual('✋ ConstraintError: quote expired');
+            expect(String(error)).toMatchSnapshot();
+          });
         });
-      });
 
-      when('[t3] a class with its own code is constructed with metadata', () => {
-        then('the json carries the code and the metadata, and no name', () => {
-          const error = new QuoteVoidError('quote void', metadata);
-          expect(error.name).toEqual('Error');
-          const json = asJsonForSnapshot(error);
-          expect(json).not.toHaveProperty('name');
-          expect(json).toMatchSnapshot();
-        });
-      });
-    }),
+        when(
+          '[t3] a class with its own code is constructed with metadata',
+          () => {
+            then(
+              'the json carries the code and the metadata, and no name',
+              () => {
+                const error = new QuoteVoidError('quote void', metadata);
+                expect(error.name).toEqual('Error');
+                const json = asJsonForSnapshot(error);
+                expect(json).not.toHaveProperty('name');
+                expect(json).toMatchSnapshot();
+              },
+            );
+          },
+        );
+      },
+    ),
   );
 });

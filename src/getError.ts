@@ -1,7 +1,6 @@
-import { isAFunction } from 'type-fns/dist/checks/isAFunction';
-import { isAPromise } from 'type-fns/dist/checks/isAPromise';
-
 import { HelpfulError } from './HelpfulError';
+import { isAFunction } from './utils/isAFunction';
+import { isAPromise } from './utils/isAPromise';
 
 export class NoErrorThrownError extends HelpfulError {
   constructor() {
