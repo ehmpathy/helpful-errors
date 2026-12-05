@@ -1,0 +1,14 @@
+slug: 'eliminate-declapract-review-markers'
+source: 'peer:human'
+status:
+  choice: 'fulfilled'
+  reason: '0 before, 0 after: no marker ever entered this branch or main (git log -S empty)'
+why:
+  ask: 'eliminate every @declapract:review marker in this branch; report count before and after'
+  purpose: 'the upgrade route never gated on markers, so branches shipped to review with them'
+  benefit: 'no upgrade tree reaches review with an unresolved practice decision'
+what:
+  outcome: 'rhx grepsafe --pattern ''@declapract:review'' --path . finds 0 in source'
+how:
+  task: 'count markers across walked and hidden trees; resolve or remove each; keep tests green'
+  gate: '0 in source, before and after reported'
